@@ -1,0 +1,13 @@
+[
+  {
+    "id": "APT1001",
+    "patientName": "kkk",
+    "phone": "9598856548",
+    "doctorId": "karthik-reddy",
+    "doctor": "Dr. Karthik Reddy",
+    "specialty": "Orthopedics",
+    "slotId": "2026-12-16T14:00",
+    "timeSlot": "16 Dec, 02:00 PM",
+    "createdAt": "2026-12-15T15:27:50.190Z"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "appointment-booking-rest-api",
+  "version": "1.1.0",
+  "description": "Modular REST API for clinic appointment booking",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

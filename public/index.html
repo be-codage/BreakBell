@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book an appointment</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --surface: #fff; --border: #e5e7eb; --ink: #111827; --muted: #6b7280;
+      --label: #4b5563; --field-border: #d1d5db; --hover: #f9fafb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f1115; --surface: #1a1d23; --border: #2a2e37; --ink: #f3f4f6; --muted: #9ca3af;
+        --label: #b6bcc7; --field-border: #3b414d; --hover: #232731; }
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; color: var(--ink); }
+    .wrapper { width: 100%; max-width: 400px; }
+    .card, .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .card { padding: 24px; }
+    h1 { margin: 0 0 18px; font-size: 20px; font-weight: 600; }
+    label { display: block; font-size: 13px; color: var(--label); margin-bottom: 6px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; background: var(--surface); color: var(--ink); outline: none; }
+    input:focus, select:focus { border-color: var(--muted); }
+    button { width: 100%; margin-top: 6px; padding: 10px; background: var(--surface); border: 1px solid var(--field-border); border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .result-card { margin-top: 16px; padding: 18px 20px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    .badge-201 { background: #dcfce7; color: #166534; }
+    .badge-400 { background: #fee2e2; color: #991b1b; }
+    .badge-409 { background: #fef3c7; color: #92400e; }
+    .badge-other { background: #e5e7eb; color: #374151; }
+    .result-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .result-sub { font-size: 13px; color: var(--muted); }
+    .result-sub + .result-sub { margin-top: 4px; }
+    .hint { font-size: 12px; color: var(--muted); margin: -8px 0 14px; }
+    .cancel-btn { margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="card">
+      <h1>Book an appointment</h1>
+      <form id="appointmentForm" novalidate>
+        <label for="patientName">Patient name</label>
+        <input type="text" id="patientName" placeholder="Ravi Kumar" maxlength="60" autocomplete="name" required />
+
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="9876543210" inputmode="numeric" maxlength="10" autocomplete="tel" required />
+
+        <label for="doctor">Doctor</label>
+        <select id="doctor"></select>
+
+        <label for="slot">Time slot</label>
+        <select id="slot"></select>
+        <div class="hint">Slots marked "booked" are taken for this doctor.</div>
+
+        <button type="submit" id="submitBtn">Book appointment</button>
+      </form>
+    </div>
+    <div id="outputContainer" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("appointmentForm");
+    const doctorSel = document.getElementById("doctor");
+    const slotSel = document.getElementById("slot");
+    const submitBtn = document.getElementById("submitBtn");
+    const out = document.getElementById("outputContainer");
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text; // textContent, never innerHTML
+      return node;
+    }
+
+    function showResult(status, data, onCancel) {
+      const badge = { 201: "badge-201", 400: "badge-400", 409: "badge-409" }[status] || "badge-other";
+      const card = el("div", "result-card");
+      card.appendChild(el("span", "badge " + badge, data.statusLabel || String(status)));
+      card.appendChild(el("div", "result-title", data.title || "Result"));
+      const errors = Array.isArray(data.errors) && data.errors.length ? data.errors : [data.message || ""];
+      errors.forEach((m) => card.appendChild(el("div", "result-sub", m)));
+      if (onCancel) {
+        const btn = el("button", "cancel-btn", "Cancel this appointment");
+        btn.type = "button";
+        btn.addEventListener("click", onCancel);
+        card.appendChild(btn);
+      }
+      out.replaceChildren(card);
+    }
+
+    async function loadSlots() {
+      const res = await fetch("/api/slots?doctorId=" + encodeURIComponent(doctorSel.value));
+      const slots = await res.json();
+      const previous = slotSel.value;
+      slotSel.replaceChildren(...slots.map((s) => {
+        const o = el("option", "", s.available ? s.label : s.label + " (booked)");
+        o.value = s.id;
+        return o;
+      }));
+      if (slots.some((s) => s.id === previous)) slotSel.value = previous;
+    }
+
+    async function init() {
+      try {
+        const meta = await (await fetch("/api/meta")).json();
+        doctorSel.replaceChildren(...meta.doctors.map((d) => {
+          const o = el("option", "", d.name + " (" + d.specialty + ")");
+          o.value = d.id;
+          return o;
+        }));
+        await loadSlots();
+      } catch (e) {
+        showResult(0, { statusLabel: "Offline", title: "Can't reach the server", message: "Please refresh and try again." });
+      }
+    }
+
+    doctorSel.addEventListener("change", loadSlots);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch("/api/appointments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patientName: document.getElementById("patientName").value,
+            phone: document.getElementById("phone").value,
+            doctorId: doctorSel.value,
+            slotId: slotSel.value,
+          }),
+        });
+        const data = await res.json();
+        const id = data.appointment && data.appointment.id;
+        showResult(res.status, data, id ? async () => {
+          const r = await fetch("/api/appointments/" + id, { method: "DELETE" });
+          showResult(r.status, await r.json());
+          loadSlots();
+        } : null);
+        loadSlots(); // refresh availability after every attempt
+      } catch (err) {
+        showResult(0, { statusLabel: "Offline", title: "Network error", message: "Could not reach the server." });
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
