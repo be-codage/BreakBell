@@ -1,0 +1,52 @@
+[
+  {
+    "orderId": "ORD-1001",
+    "studentName": "kkk",
+    "items": [
+      {
+        "name": "Veg biryani",
+        "price": 120,
+        "qty": 1,
+        "lineTotal": 120
+      },
+      {
+        "name": "Masala dosa",
+        "price": 60,
+        "qty": 1,
+        "lineTotal": 60
+      },
+      {
+        "name": "Tea",
+        "price": 15,
+        "qty": 1,
+        "lineTotal": 15
+      }
+    ],
+    "subtotal": 195,
+    "gst": 9.75,
+    "total": 204.75,
+    "createdAt": "2026-12-15T15:01:33.916Z"
+  },
+  {
+    "orderId": "ORD-1002",
+    "studentName": "kkk",
+    "items": [
+      {
+        "name": "Masala dosa",
+        "price": 60,
+        "qty": 1,
+        "lineTotal": 60
+      },
+      {
+        "name": "Tea",
+        "price": 15,
+        "qty": 1,
+        "lineTotal": 15
+      }
+    ],
+    "subtotal": 75,
+    "gst": 3.75,
+    "total": 78.75,
+    "createdAt": "2026-12-15T15:02:01.915Z"
+  }
+]
